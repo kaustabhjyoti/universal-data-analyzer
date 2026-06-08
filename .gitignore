@@ -1,0 +1,6 @@
+venv/
+uploads/
+static/charts/
+__pycache__/
+*.pyc
+report.xlsx

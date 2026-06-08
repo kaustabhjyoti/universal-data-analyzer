@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Universal Data Analyzer</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: #0f0f0f;
+      color: white;
+      font-family: 'Segoe UI', sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    .container {
+      text-align: center;
+      padding: 40px;
+    }
+
+    h1 {
+      font-size: 2.5rem;
+      margin-bottom: 10px;
+      color: #fff;
+    }
+
+    h1 span { color: #4f8ef7; }
+
+    p.subtitle {
+      color: #888;
+      margin-bottom: 40px;
+      font-size: 1rem;
+    }
+
+    .upload-box {
+      background: #1a1a1a;
+      border: 2px dashed #4f8ef7;
+      border-radius: 16px;
+      padding: 50px 60px;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+
+    .upload-box:hover { background: #222; }
+
+    .upload-box p {
+      color: #aaa;
+      margin-top: 12px;
+      font-size: 0.95rem;
+    }
+
+    .upload-icon { font-size: 3rem; }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    .btn {
+      margin-top: 25px;
+      padding: 14px 40px;
+      background: #4f8ef7;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+
+    .btn:hover { background: #3a7ae0; }
+
+    .features {
+      display: flex;
+      gap: 20px;
+      margin-top: 50px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .feature-card {
+      background: #1a1a1a;
+      border: 1px solid #333;
+      border-radius: 10px;
+      padding: 20px;
+      width: 160px;
+      text-align: center;
+    }
+
+    .feature-card .icon { font-size: 1.8rem; }
+    .feature-card p {
+      color: #aaa;
+      font-size: 0.8rem;
+      margin-top: 8px;
+    }
+
+    #file-label {
+      color: #4f8ef7;
+      font-size: 0.9rem;
+      margin-top: 10px;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>📊 <span>Universal</span> Data Analyzer</h1>
+    <p class="subtitle">Upload any CSV file → Get instant insights, charts & Excel report</p>
+
+    <form method="POST" enctype="multipart/form-data" action="/">
+      <label for="fileInput">
+        <div class="upload-box">
+          <div class="upload-icon">📂</div>
+          <p>Click to upload your CSV file</p>
+          <p style="font-size:0.8rem; color:#555; margin-top:6px;">
+            Works with any dataset — Sales, Netflix, IPL, HR, Finance...
+          </p>
+        </div>
+      </label>
+      <input type="file" id="fileInput" name="file" accept=".csv"
+             onchange="document.getElementById('file-label').innerText = this.files[0].name"/>
+      <span id="file-label">No file chosen</span>
+      <br/>
+      <button class="btn" type="submit">🚀 Analyze Now</button>
+    </form>
+
+    <div class="features">
+      <div class="feature-card">
+        <div class="icon">🤖</div>
+        <p>Auto-detects column types</p>
+      </div>
+      <div class="feature-card">
+        <div class="icon">📈</div>
+        <p>Generates charts instantly</p>
+      </div>
+      <div class="feature-card">
+        <div class="icon">📋</div>
+        <p>Summary statistics</p>
+      </div>
+      <div class="feature-card">
+        <div class="icon">📥</div>
+        <p>Export Excel report</p>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>

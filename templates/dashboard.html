@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Dashboard — {{ filename }}</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #0f0f0f; color: white; font-family: 'Segoe UI', sans-serif; }
+
+    header {
+      background: linear-gradient(135deg, #1a1a2e, #16213e);
+      border-bottom: 1px solid #333;
+      padding: 18px 40px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    header h1 { font-size: 1.4rem; color: #4f8ef7; }
+    header span { color: #888; font-size: 0.85rem; }
+
+    .btn {
+      padding: 10px 24px; border-radius: 8px; border: none;
+      cursor: pointer; font-size: 0.9rem;
+      text-decoration: none; display: inline-block; transition: all 0.2s;
+    }
+    .btn-blue  { background: #4f8ef7; color: white; }
+    .btn-green { background: #2e7d32; color: white; }
+    .btn-gray  { background: #333; color: #ccc; }
+    .btn:hover { opacity: 0.85; transform: translateY(-1px); }
+
+    .kpi-row {
+      display: flex; gap: 16px;
+      padding: 24px 40px; flex-wrap: wrap;
+    }
+    .kpi-card {
+      background: linear-gradient(135deg, #1a1a2e, #1f2a3a);
+      border: 1px solid #333; border-radius: 12px;
+      padding: 20px 28px; text-align: center; min-width: 150px;
+      transition: transform 0.2s;
+    }
+    .kpi-card:hover { transform: translateY(-3px); }
+    .kpi-card h2 { font-size: 2rem; color: #4f8ef7; }
+    .kpi-card p  { font-size: 0.8rem; color: #888; margin-top: 4px; }
+
+    section { padding: 0 40px 30px; }
+    section h2 {
+      font-size: 1.1rem; color: #ccc; margin-bottom: 16px;
+      padding-bottom: 8px; border-bottom: 1px solid #222;
+    }
+
+    /* ── Chart Grid ── */
+    .charts-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
+    }
+
+    .chart-card {
+      background: linear-gradient(135deg, #1a1a2e, #0f0f1a);
+      border: 1px solid #333; border-radius: 14px;
+      padding: 20px; transition: transform 0.2s;
+    }
+    .chart-card:hover { transform: translateY(-2px); border-color: #4f8ef7; }
+
+    .chart-header {
+      display: flex; justify-content: space-between;
+      align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 8px;
+    }
+    .chart-header h3 { font-size: 0.95rem; color: #88b4f7; }
+
+    .toggle-group { display: flex; gap: 6px; }
+    .toggle-btn {
+      padding: 5px 12px; border-radius: 6px; border: 1px solid #333;
+      background: #1a1a1a; color: #888; cursor: pointer;
+      font-size: 0.78rem; transition: all 0.2s;
+    }
+    .toggle-btn:hover { background: #222; color: #ccc; }
+    .toggle-btn.active {
+      background: #4f8ef7; color: white; border-color: #4f8ef7;
+    }
+
+    .chart-canvas-wrap { position: relative; height: 260px; }
+
+    /* ── Stats Table ── */
+    .stats-table {
+      width: 100%; border-collapse: collapse;
+      font-size: 0.85rem; border-radius: 10px; overflow: hidden;
+    }
+    .stats-table th {
+      background: linear-gradient(135deg, #4f8ef7, #a855f7);
+      color: white; padding: 10px 14px; text-align: left;
+    }
+    .stats-table td {
+      padding: 8px 14px; border-bottom: 1px solid #2a2a2a; color: #ccc;
+    }
+    .stats-table tr:hover td { background: #1a1a2e; }
+
+    /* ── Top Values ── */
+    .top-values { display: flex; flex-wrap: wrap; gap: 16px; }
+    .top-card {
+      background: linear-gradient(135deg, #1a1a2e, #0f0f1a);
+      border: 1px solid #333; border-radius: 12px;
+      padding: 16px 20px; min-width: 200px;
+    }
+    .top-card h3 { font-size: 0.9rem; color: #4f8ef7; margin-bottom: 10px; }
+    .top-card ul { list-style: none; }
+    .top-card li {
+      display: flex; justify-content: space-between;
+      font-size: 0.82rem; color: #aaa;
+      padding: 5px 0; border-bottom: 1px solid #222;
+    }
+    .top-card li span {
+      background: #4f8ef722; color: #4f8ef7;
+      padding: 1px 8px; border-radius: 4px; font-size: 0.78rem;
+    }
+
+    /* ── Missing ── */
+    .missing-list { display: flex; flex-wrap: wrap; gap: 10px; }
+    .missing-tag {
+      background: #2a1a1a; border: 1px solid #5a2a2a;
+      border-radius: 6px; padding: 6px 14px;
+      font-size: 0.82rem; color: #e57373;
+    }
+    .no-missing { color: #4caf50; font-size: 0.9rem; }
+
+    /* ── Columns ── */
+    .col-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+    .col-tag {
+      background: #1f2a3a; border: 1px solid #4f8ef744;
+      border-radius: 6px; padding: 4px 12px;
+      font-size: 0.8rem; color: #88b4f7;
+    }
+
+    /* ── AI Section ── */
+    .ai-box {
+      background: linear-gradient(135deg, #0d1f0d, #0a1a0a);
+      border: 1px solid #2e5e2e; border-radius: 14px; padding: 28px;
+    }
+    .ai-header {
+      display: flex; justify-content: space-between;
+      align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;
+    }
+    .ai-header h3 { color: #81c784; font-size: 1.1rem; }
+    .ai-intro { color: #888; font-size: 0.88rem; margin-bottom: 16px; line-height: 1.6; }
+
+    #ai-output {
+      display: none; background: #0a0f0a;
+      border-radius: 10px; padding: 20px;
+      font-size: 0.88rem; line-height: 2;
+      color: #ddd; white-space: pre-wrap;
+      border: 1px solid #1e3e1e;
+    }
+    #ai-loading { display: none; text-align: center; padding: 30px; color: #81c784; }
+    .spinner {
+      width: 36px; height: 36px;
+      border: 4px solid #2e5e2e; border-top-color: #81c784;
+      border-radius: 50%; animation: spin 0.8s linear infinite;
+      margin: 0 auto 12px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    footer {
+      text-align: center; padding: 24px;
+      color: #444; font-size: 0.8rem;
+      border-top: 1px solid #1a1a1a;
+      background: linear-gradient(135deg, #0a0a0a, #0f0f1a);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>📊 Universal Data Analyzer</h1>
+    <span>📁 {{ filename }}</span>
+  </div>
+  <div style="display:flex; gap:10px; flex-wrap:wrap;">
+    <a href="/export/{{ filename }}" class="btn btn-blue">📥 Download Report</a>
+    <a href="/" class="btn btn-gray">⬅ Upload New File</a>
+  </div>
+</header>
+
+<!-- KPIs -->
+<div class="kpi-row">
+  <div class="kpi-card"><h2>{{ summary.rows }}</h2><p>Total Rows</p></div>
+  <div class="kpi-card"><h2>{{ summary.cols }}</h2><p>Total Columns</p></div>
+  <div class="kpi-card"><h2>{{ summary.missing | length }}</h2><p>Missing Columns</p></div>
+  <div class="kpi-card"><h2>{{ chart_data | length }}</h2><p>Charts Generated</p></div>
+</div>
+
+<!-- Columns -->
+<section>
+  <h2>🗂️ All Columns</h2>
+  <div class="col-tags">
+    {% for col in summary.columns %}
+      <span class="col-tag">{{ col }}</span>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- Charts -->
+{% if chart_data %}
+<section>
+  <h2>📈 Interactive Charts</h2>
+  <div class="charts-grid">
+    {% for i in range(chart_data | length) %}
+    <div class="chart-card">
+      <div class="chart-header">
+        <h3>{{ chart_data[i].title }}</h3>
+        <div class="toggle-group">
+          <button class="toggle-btn active tgl-{{ i }}" onclick="changeChart({{ i }}, 'bar', this)">📊 Bar</button>
+          <button class="toggle-btn tgl-{{ i }}" onclick="changeChart({{ i }}, 'pie', this)">🥧 Pie</button>
+          <button class="toggle-btn tgl-{{ i }}" onclick="changeChart({{ i }}, 'line', this)">📈 Line</button>
+          <button class="toggle-btn tgl-{{ i }}" onclick="changeChart({{ i }}, 'doughnut', this)">🍩 Donut</button>
+        </div>
+      </div>
+      <div class="chart-canvas-wrap">
+        <canvas id="chart-{{ i }}"></canvas>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<!-- AI Section -->
+<section>
+  <h2>🤖 AI Data Assistant</h2>
+  <div class="ai-box">
+    <div class="ai-header">
+      <h3>✨ AI Insights & Recommendations</h3>
+      <button class="btn btn-green" onclick="getAIInsights()">
+        🧠 Generate AI Analysis
+      </button>
+    </div>
+    <p class="ai-intro">
+      Click the button — AI will analyze your data and give you:<br/>
+      🔍 Key Insights &nbsp;|&nbsp; ✅ What to DO &nbsp;|&nbsp;
+      ❌ What NOT to do &nbsp;|&nbsp; 📋 Data Quality Report
+    </p>
+    <div id="ai-loading">
+      <div class="spinner"></div>
+      <p>AI is analyzing your data...</p>
+    </div>
+    <div id="ai-output"></div>
+  </div>
+</section>
+
+<!-- Numeric Stats -->
+{% if summary.numeric_stats %}
+<section>
+  <h2>🔢 Numeric Statistics</h2>
+  {{ summary.numeric_stats | safe }}
+</section>
+{% endif %}
+
+<!-- Top Values -->
+{% if summary.top_values %}
+<section>
+  <h2>🏆 Top Values by Column</h2>
+  <div class="top-values">
+    {% for col, values in summary.top_values.items() %}
+    <div class="top-card">
+      <h3>{{ col }}</h3>
+      <ul>
+        {% for val, count in values.items() %}
+        <li>{{ val }} <span>{{ count }}</span></li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<!-- Missing Values -->
+<section>
+  <h2>⚠️ Missing Values</h2>
+  {% if summary.missing %}
+    <div class="missing-list">
+      {% for col, count in summary.missing.items() %}
+        <span class="missing-tag">{{ col }}: {{ count }} missing</span>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="no-missing">✅ No missing values found!</p>
+  {% endif %}
+</section>
+
+<footer>
+  Universal Data Analyzer — Python · Flask · Pandas · Chart.js · Groq AI 🐍🤖
+</footer>
+
+<script>
+const chartData = {{ chart_data | tojson }};
+const charts   = {};
+
+const PALETTES = [
+  ['#4f8ef7','#f97316','#22c55e','#a855f7','#ef4444','#06b6d4','#eab308','#ec4899','#14b8a6','#f59e0b'],
+  ['#60a5fa','#fb923c','#4ade80','#c084fc','#f87171','#22d3ee','#facc15','#f472b6','#2dd4bf','#fbbf24'],
+];
+
+function buildConfig(type, data, idx) {
+  const palette = PALETTES[idx % 2];
+  const isRound = (type === 'pie' || type === 'doughnut');
+
+  return {
+    type: type,
+    data: {
+      labels: data.labels,
+      datasets: [{
+        label: data.title,
+        data: data.values,
+        backgroundColor: isRound
+          ? palette
+          : type === 'line'
+            ? 'rgba(79,142,247,0.15)'
+            : palette,
+        borderColor: isRound ? palette : type === 'line' ? '#4f8ef7' : palette,
+        borderWidth: isRound ? 2 : type === 'line' ? 2.5 : 1.5,
+        borderRadius: type === 'bar' ? 6 : 0,
+        fill: type === 'line',
+        tension: 0.4,
+        pointBackgroundColor: '#4f8ef7',
+        pointRadius: 5,
+        hoverOffset: 12,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          display: isRound,
+          labels: { color: '#ccc', padding: 14, font: { size: 11 } }
+        },
+        tooltip: {
+          backgroundColor: '#1a1a2e',
+          titleColor: '#88b4f7',
+          bodyColor: '#ccc',
+          borderColor: '#333',
+          borderWidth: 1,
+        }
+      },
+      scales: isRound ? {} : {
+        x: {
+          ticks: { color: '#666', maxRotation: 35, font: { size: 10 } },
+          grid: { color: '#1a1a1a' }
+        },
+        y: {
+          ticks: { color: '#666', font: { size: 10 } },
+          grid: { color: '#1a1a1a' }
+        }
+      }
+    }
+  };
+}
+
+function createChart(idx, type) {
+  const canvas = document.getElementById(`chart-${idx}`);
+  if (!canvas) return;
+  if (charts[idx]) charts[idx].destroy();
+  charts[idx] = new Chart(canvas.getContext('2d'), buildConfig(type, chartData[idx], idx));
+}
+
+function changeChart(idx, type, btn) {
+  createChart(idx, type);
+  document.querySelectorAll(`.tgl-${idx}`).forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// Init all charts as bar
+chartData.forEach((_, i) => createChart(i, 'bar'));
+
+// AI
+function getAIInsights() {
+  document.getElementById('ai-loading').style.display = 'block';
+  document.getElementById('ai-output').style.display  = 'none';
+
+  fetch('/ai-insights/{{ filename }}')
+    .then(r => r.json())
+    .then(data => {
+      document.getElementById('ai-loading').style.display = 'none';
+      const out = document.getElementById('ai-output');
+      out.innerText = data.status === 'ok' ? data.insights : '❌ ' + data.message;
+      out.style.display = 'block';
+    })
+    .catch(() => {
+      document.getElementById('ai-loading').style.display = 'none';
+      const out = document.getElementById('ai-output');
+      out.innerText = '❌ Could not connect. Check your API key.';
+      out.style.display = 'block';
+    });
+}
+</script>
+
+</body>
+</html>
